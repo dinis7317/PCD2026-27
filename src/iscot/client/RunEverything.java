@@ -8,6 +8,14 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
+import iscot.client.actuators.ArCondicionado;
+import iscot.client.actuators.Irrigator;
+import iscot.client.actuators.Light;
+import iscot.client.actuators.Ventilator;
+import iscot.client.sensors.GroundMoistureSensor;
+import iscot.client.sensors.HumiditySensor;
+import iscot.client.sensors.LightSensor;
+import iscot.client.sensors.TemperatureSensor;
 import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
 import iscot.event.Event;
@@ -57,10 +65,10 @@ public class RunEverything {
 		botao(pLuz, "Desligar luz", new AreaLightingOrderEvent(Areas.LivingRoom, false), luz::aplicarEvento);
 
 		JPanel pAc = grupo(painel, "Ar condicionado - BedRoom");
-		botao(pAc, "AC frio 19 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Frio, 19), ac::aplicarEvento);
-		botao(pAc, "AC quente 23 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Aquecimento, 23), ac::aplicarEvento);
+		botao(pAc, "AC Cold 19 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Cold, 19), ac::aplicarEvento);
+		botao(pAc, "AC quente 23 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Heating, 23), ac::aplicarEvento);
 		botao(pAc, "AC ventilação", new AreaVentilationOrderEvent(Areas.BedRoom, true), ac::aplicarEvento);
-		botao(pAc, "AC desligar", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Desligado, 0), ac::aplicarEvento);
+		botao(pAc, "AC desligar", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Off, 0), ac::aplicarEvento);
 
 		JPanel pVent = grupo(painel, "Ventilador - WC");
 		botao(pVent, "Ligar ventilador", new AreaVentilationOrderEvent(Areas.WC, true), ventilador::aplicarEvento);

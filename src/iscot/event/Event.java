@@ -9,7 +9,7 @@ public abstract class Event implements Serializable {
 
 	private final Areas area;
 
-	protected Event(Areas area) {
+	public Event(Areas area) {
 		this.area = area;
 	}
 
@@ -18,4 +18,9 @@ public abstract class Event implements Serializable {
 	}
 
 	public abstract Type getType();
+
+	@Override
+	public String toString() {
+		return "Event {area=" + area + ", topico=" + getType() + "}";
+	}
 }

@@ -8,7 +8,7 @@ import iscot.enums.AirConditioningMode;
 public class ACIcon extends ComponentState {
 	
 	
-	private AirConditioningMode mode = AirConditioningMode.Desligado;
+	private AirConditioningMode mode = AirConditioningMode.Off;
 	private double temperature = -1;
 
 	public boolean isLigado() {
@@ -16,11 +16,11 @@ public class ACIcon extends ComponentState {
 	}
 /** 
  * 
- * @param modo: valores 
+ * @param mode: valores
  */
 	public void setModo(AirConditioningMode mode) {
 	    this.mode = mode;
-	    setAtivo(mode!=AirConditioningMode.Desligado);
+	    setAtivo(mode!=AirConditioningMode.Off);
 	}
 
 	public AirConditioningMode getModo() {

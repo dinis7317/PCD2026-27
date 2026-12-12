@@ -1,4 +1,4 @@
-package iscot.client;
+package iscot.client.actuators;
 
 import java.awt.BorderLayout;
 
@@ -6,30 +6,30 @@ import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-import iscot.client.gui.LightIcon;
+import iscot.client.gui.IrrigationIcon;
 import iscot.client.gui.PainelHistorico;
 import iscot.enums.Areas;
 import iscot.event.Event;
-import iscot.event.highlevelorder.AreaLightingOrderEvent;
+import iscot.event.highlevelorder.AreaIrrigationOrderEvent;
 
-public class Light {
+public class Irrigator {
 
 	private final Areas area;
 	private final JFrame janela;
-	private final LightIcon luz;
+	private final IrrigationIcon irrigationIcon;
 	private final PainelHistorico historico;
 
-	public Light(Areas area) {
+	public Irrigator(Areas area) {
 		this.area = area;
 
-		janela = new JFrame("Luz em " + area);
+		janela = new JFrame("Irrigador em " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		JPanel painel = new JPanel(new BorderLayout(5, 5));
 		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-		luz = new LightIcon();
-		painel.add(luz, BorderLayout.CENTER);
+		irrigationIcon = new IrrigationIcon();
+		painel.add(irrigationIcon, BorderLayout.CENTER);
 
 		historico = new PainelHistorico();
 		painel.add(historico, BorderLayout.SOUTH);
@@ -41,24 +41,20 @@ public class Light {
 	}
 
 	public void aplicarEvento(Event message) {
-		if (message instanceof AreaLightingOrderEvent) {
-			AreaLightingOrderEvent order = (AreaLightingOrderEvent) message;
-			if (order.getArea() == this.area) {
-				luz.setLigada(order.isLigado());
-				historico.registarAcao(order.isLigado() ? "Lâmpada ligada" : "Lâmpada desligada");
+		if (message instanceof AreaIrrigationOrderEvent order && order.getArea() == this.area) {
+				irrigationIcon.setAtiva(order.isLigado());
+				historico.registarAcao(order.isLigado() ? "Rega ligada" : "Rega desligada");
 			}
 		}
-	}
 
 	public static void main(String[] args) throws InterruptedException {
 		if (args.length != 0 && args.length != 1) {
 			System.err.println("Invalid arguments!");
 			return;
 		}
-
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.LivingRoom;
-		Light light = new Light(area);
+		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.Garden;
+		Irrigator irr = new Irrigator(area);
 		Thread.sleep(1000);
-		light.aplicarEvento(new AreaLightingOrderEvent(area, true));
+		irr.aplicarEvento(new AreaIrrigationOrderEvent(area, true));
 	}
 }

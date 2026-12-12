@@ -1,4 +1,4 @@
-package iscot.client;
+package iscot.client.actuators;
 
 import java.awt.BorderLayout;
 
@@ -6,30 +6,30 @@ import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-import iscot.client.gui.IrrigationIcon;
 import iscot.client.gui.PainelHistorico;
+import iscot.client.gui.VentilatorIcon;
 import iscot.enums.Areas;
 import iscot.event.Event;
-import iscot.event.highlevelorder.AreaIrrigationOrderEvent;
+import iscot.event.highlevelorder.AreaVentilationOrderEvent;
 
-public class Irrigator {
+public class Ventilator {
 
 	private final Areas area;
 	private final JFrame janela;
-	private final IrrigationIcon irrigationIcon;
+	private final VentilatorIcon ventilator;
 	private final PainelHistorico historico;
 
-	public Irrigator(Areas area) {
+	public Ventilator(Areas area) {
 		this.area = area;
 
-		janela = new JFrame("Irrigador em " + area);
+		janela = new JFrame("Ventilador em " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		JPanel painel = new JPanel(new BorderLayout(5, 5));
 		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-		irrigationIcon = new IrrigationIcon();
-		painel.add(irrigationIcon, BorderLayout.CENTER);
+		ventilator = new VentilatorIcon();
+		painel.add(ventilator, BorderLayout.CENTER);
 
 		historico = new PainelHistorico();
 		painel.add(historico, BorderLayout.SOUTH);
@@ -41,12 +41,9 @@ public class Irrigator {
 	}
 
 	public void aplicarEvento(Event message) {
-		if (message instanceof AreaIrrigationOrderEvent) {
-			AreaIrrigationOrderEvent order = (AreaIrrigationOrderEvent) message;
-			if (order.getArea() == this.area) {
-				irrigationIcon.setAtiva(order.isLigado());
-				historico.registarAcao(order.isLigado() ? "Rega ligada" : "Rega desligada");
-			}
+		if (message instanceof AreaVentilationOrderEvent order && order.getArea() == this.area) {
+				ventilator.setLigado(order.isLigado());
+				historico.registarAcao(order.isLigado() ? "Ventilador ligado" : "Ventilador desligado");
 		}
 	}
 
@@ -55,9 +52,9 @@ public class Irrigator {
 			System.err.println("Invalid arguments!");
 			return;
 		}
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.Garden;
-		Irrigator irr = new Irrigator(area);
+		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.WC;
+		Ventilator vent = new Ventilator(area);
 		Thread.sleep(1000);
-		irr.aplicarEvento(new AreaIrrigationOrderEvent(area, true));
+		vent.aplicarEvento(new AreaVentilationOrderEvent(area, true));
 	}
 }

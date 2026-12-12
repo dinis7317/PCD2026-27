@@ -1,4 +1,4 @@
-package iscot.client;
+package iscot.client.actuators;
 
 import java.awt.BorderLayout;
 
@@ -6,30 +6,30 @@ import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
+import iscot.client.gui.LightIcon;
 import iscot.client.gui.PainelHistorico;
-import iscot.client.gui.VentilatorIcon;
 import iscot.enums.Areas;
 import iscot.event.Event;
-import iscot.event.highlevelorder.AreaVentilationOrderEvent;
+import iscot.event.highlevelorder.AreaLightingOrderEvent;
 
-public class Ventilator {
+public class Light {
 
 	private final Areas area;
 	private final JFrame janela;
-	private final VentilatorIcon ventilator;
+	private final LightIcon luz;
 	private final PainelHistorico historico;
 
-	public Ventilator(Areas area) {
+	public Light(Areas area) {
 		this.area = area;
 
-		janela = new JFrame("Ventilador em " + area);
+		janela = new JFrame("Luz em " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		JPanel painel = new JPanel(new BorderLayout(5, 5));
 		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-		ventilator = new VentilatorIcon();
-		painel.add(ventilator, BorderLayout.CENTER);
+		luz = new LightIcon();
+		painel.add(luz, BorderLayout.CENTER);
 
 		historico = new PainelHistorico();
 		painel.add(historico, BorderLayout.SOUTH);
@@ -41,12 +41,9 @@ public class Ventilator {
 	}
 
 	public void aplicarEvento(Event message) {
-		if (message instanceof AreaVentilationOrderEvent) {
-			AreaVentilationOrderEvent order = (AreaVentilationOrderEvent) message;
-			if (order.getArea() == this.area) {
-				ventilator.setLigado(order.isLigado());
-				historico.registarAcao(order.isLigado() ? "Ventilador ligado" : "Ventilador desligado");
-			}
+		if (message instanceof AreaLightingOrderEvent order && order.getArea() == this.area) {
+				luz.setLigada(order.isLigado());
+				historico.registarAcao(order.isLigado() ? "Lâmpada ligada" : "Lâmpada desligada");
 		}
 	}
 
@@ -55,9 +52,10 @@ public class Ventilator {
 			System.err.println("Invalid arguments!");
 			return;
 		}
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.WC;
-		Ventilator vent = new Ventilator(area);
+
+		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.LivingRoom;
+		Light light = new Light(area);
 		Thread.sleep(1000);
-		vent.aplicarEvento(new AreaVentilationOrderEvent(area, true));
+		light.aplicarEvento(new AreaLightingOrderEvent(area, true));
 	}
 }
