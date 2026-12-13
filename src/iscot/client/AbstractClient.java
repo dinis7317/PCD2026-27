@@ -8,6 +8,7 @@ import java.net.Socket;
 import iscot.enums.Areas;
 import iscot.event.Event;
 import iscot.event.RegistrationEvent;
+import iscot.event.ReceptionConfirmationMessage;
 
 /**
  * Base de todos os clientes (sensores, decisores e atuadores): liga-se ao servidor, regista-se
@@ -99,18 +100,26 @@ public abstract class AbstractClient {
 		}, "escuta-" + tipoDispositivo + "-" + deviceId).start();
 	}
 
-	/** Chamado na thread de escuta por cada objeto que chega do servidor. */
-	private void aoReceber(Object obj) {
+	/**
+	 * Chamado na thread de escuta por cada objeto que chega do servidor. Depois de tratar um
+	 * evento, confirma ao servidor que o consumiu (é isto que faz andar o latch do tópico).
+	 */
+	private void aoReceber(Object obj) throws IOException {
 		if (obj instanceof Event evento) {
-			processarEvento(evento);
+			boolean ok = processarEvento(evento);
+			send(new ReceptionConfirmationMessage(evento, deviceId, ok));
 		} else {
 			System.out.println(descricao() + " recebeu um objeto inesperado: " + obj);
 		}
 	}
 
-	/** Trata um evento enviado pelo servidor. Por omissão só o mostra; decisores e atuadores redefinem. */
-	protected void processarEvento(Event evento) {
+	/**
+	 * Trata um evento enviado pelo servidor e diz se correu bem. Por omissão só o mostra;
+	 * decisores e atuadores redefinem.
+	 */
+	protected boolean processarEvento(Event evento) {
 		System.out.println(descricao() + " recebeu: " + evento);
+		return true;
 	}
 
 	public void fecharConexao() {

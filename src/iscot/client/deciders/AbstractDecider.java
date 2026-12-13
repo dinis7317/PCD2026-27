@@ -30,10 +30,9 @@ public abstract class AbstractDecider extends AbstractClient {
 	protected abstract HighLevelOrderEvent decidir(SensorEvent leitura);
 
 	@Override
-	protected void processarEvento(Event evento) {
+	protected boolean processarEvento(Event evento) {
 		if (!(evento instanceof SensorEvent leitura)) {
-			super.processarEvento(evento);
-			return;
+			return super.processarEvento(evento);
 		}
 		HighLevelOrderEvent ordem = decidir(leitura);
 		if (ordem == null) {
@@ -41,6 +40,7 @@ public abstract class AbstractDecider extends AbstractClient {
 		} else {
 			publicar(ordem);
 		}
+		return true;
 	}
 
 	/** Envia uma ordem de alto nível ao servidor, que a publica para os atuadores. */

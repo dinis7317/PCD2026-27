@@ -47,9 +47,10 @@ public abstract class AbstractActuadores extends AbstractClient {
 	 * do Swing (EDT). O invokeLater passa o trabalho para essa thread.
 	 */
 	@Override
-	protected void processarEvento(Event evento) {
+	protected boolean processarEvento(Event evento) {
 		System.out.println(descricao() + " recebeu: " + evento);
 		SwingUtilities.invokeLater(() -> aplicarEvento(evento));
+		return true;
 	}
 
 	protected void iniciarGUI() {

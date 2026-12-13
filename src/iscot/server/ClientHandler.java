@@ -9,9 +9,11 @@ import iscot.enums.Areas;
 import iscot.enums.DeviceType;
 import iscot.enums.Type;
 import iscot.event.Event;
+import iscot.event.ReceptionConfirmationMessage;
 import iscot.event.RegistrationEvent;
 import iscot.event.highlevelorder.HighLevelOrderEvent;
 import iscot.event.sensor.SensorEvent;
+
 
 /**
  * Thread dedicada a um cliente: faz o registo e depois fica a ouvir o que o cliente envia
@@ -105,13 +107,15 @@ public class ClientHandler extends Thread {
 
 	/**
 	 * Fica a ler o que o cliente envia. Termina com exceção quando o cliente fecha a ligação.
-	 * Só aceita os eventos que este cliente pode publicar.
+	 * Só aceita os eventos que este cliente pode publicar e as confirmações de consumo.
 	 */
 	private void escutarCliente() throws IOException, ClassNotFoundException {
 		while (true) {
 			Object recebido = in.readObject();
 
-			if (recebido instanceof Event evento && podePublicar(evento)) {
+			if (recebido instanceof ReceptionConfirmationMessage confirmacao) {
+				server.getTopicManager().confirmar(this, confirmacao);
+			} else if (recebido instanceof Event evento && podePublicar(evento)) {
 				System.out.println("[" + descricao() + "] publicou: " + evento);
 				server.getTopicManager().publicar(evento);
 			} else {
