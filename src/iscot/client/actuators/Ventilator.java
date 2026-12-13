@@ -12,18 +12,21 @@ import iscot.enums.Areas;
 import iscot.event.Event;
 import iscot.event.highlevelorder.AreaVentilationOrderEvent;
 
-public class Ventilator {
+public class Ventilator extends AbstractActuadores {
 
-	private final Areas area;
-	private final JFrame janela;
-	private final VentilatorIcon ventilator;
-	private final PainelHistorico historico;
+	private JFrame janela;
+	private VentilatorIcon ventilator;
+	private PainelHistorico historico;
 
-	public Ventilator(Areas area) {
-		this.area = area;
+	public Ventilator(String[] args) {
+		super(args, Areas.WC);
+	}
 
+	@Override
+	public void iniciarGUI() {
 		janela = new JFrame("Ventilador em " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+		fecharAoSair(janela);
 
 		JPanel painel = new JPanel(new BorderLayout(5, 5));
 		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -40,6 +43,7 @@ public class Ventilator {
 		janela.setVisible(true);
 	}
 
+	@Override
 	public void aplicarEvento(Event message) {
 		if (message instanceof AreaVentilationOrderEvent order && order.getArea() == this.area) {
 				ventilator.setLigado(order.isLigado());
@@ -47,14 +51,11 @@ public class Ventilator {
 		}
 	}
 
-	public static void main(String[] args) throws InterruptedException {
-		if (args.length != 0 && args.length != 1) {
-			System.err.println("Invalid arguments!");
-			return;
+	public static void main(String[] args) {
+		Ventilator atuador = new Ventilator(args);
+		if (atuador.connect()) {
+			atuador.iniciarGUI();
+			atuador.startListening();
 		}
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.WC;
-		Ventilator vent = new Ventilator(area);
-		Thread.sleep(1000);
-		vent.aplicarEvento(new AreaVentilationOrderEvent(area, true));
 	}
 }

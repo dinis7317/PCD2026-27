@@ -31,9 +31,7 @@ public class IrrigationIcon extends ComponentState {
 
 	public void setDuracao(int duracao) {
 	    if (duracao < 0) {
-	        throw new IllegalArgumentException(
-	            "A duração não pode ser negativa."
-	        );
+	        throw new IllegalArgumentException("A duração não pode ser negativa.");
 	    }
 
 	    this.duracao = duracao;

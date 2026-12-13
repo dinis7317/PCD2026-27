@@ -12,18 +12,21 @@ import iscot.enums.Areas;
 import iscot.event.Event;
 import iscot.event.highlevelorder.AreaLightingOrderEvent;
 
-public class Light {
+public class Light extends AbstractActuadores {
 
-	private final Areas area;
-	private final JFrame janela;
-	private final LightIcon luz;
-	private final PainelHistorico historico;
+	private JFrame janela;
+	private LightIcon luz;
+	private PainelHistorico historico;
 
-	public Light(Areas area) {
-		this.area = area;
+	public Light(String[] args) {
+		super(args, Areas.LivingRoom);
+	}
 
+	@Override
+	public void iniciarGUI() {
 		janela = new JFrame("Luz em " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+		fecharAoSair(janela);
 
 		JPanel painel = new JPanel(new BorderLayout(5, 5));
 		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -40,6 +43,7 @@ public class Light {
 		janela.setVisible(true);
 	}
 
+	@Override
 	public void aplicarEvento(Event message) {
 		if (message instanceof AreaLightingOrderEvent order && order.getArea() == this.area) {
 				luz.setLigada(order.isLigado());
@@ -47,15 +51,11 @@ public class Light {
 		}
 	}
 
-	public static void main(String[] args) throws InterruptedException {
-		if (args.length != 0 && args.length != 1) {
-			System.err.println("Invalid arguments!");
-			return;
+	public static void main(String[] args) {
+		Light atuador = new Light(args);
+		if (atuador.connect()) {
+			atuador.iniciarGUI();
+			atuador.startListening();
 		}
-
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.LivingRoom;
-		Light light = new Light(area);
-		Thread.sleep(1000);
-		light.aplicarEvento(new AreaLightingOrderEvent(area, true));
 	}
 }

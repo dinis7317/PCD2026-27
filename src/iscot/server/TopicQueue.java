@@ -6,28 +6,35 @@ import iscot.coordination.ModifiedCountdownLatch;
 import iscot.event.Event;
 
 public class TopicQueue {
+
     private final IscotServer server;
     private final Queue<QueueEntry> buffer = new LinkedList<>();
+
+    private static final int TIMEOUT = 5000;
 
     public TopicQueue(IscotServer server) {
         this.server = server;
     }
 
-    public synchronized void put(Event event, int numberOfConsumers) {
-        buffer.add(new QueueEntry(event, numberOfConsumers));
+    public synchronized void put(Event event, List<Integer> consumers) {
+        buffer.add(new QueueEntry(event, consumers));
         notifyAll();
     }
 
-    public synchronized Event getNextEvent(int deviceId) throws InterruptedException{
-        while (buffer.isEmpty() || buffer.peek().hasConsumed(deviceId)) {
+    public synchronized Event getNextEvent(int deviceId)
+            throws InterruptedException {
+
+        while (buffer.isEmpty() ||
+                !buffer.peek().canConsume(deviceId)) {
             wait();
         }
 
         return buffer.peek().getEvent();
     }
 
-    public Event removeEvent() throws InterruptedException {
+    public void removeEvent() throws InterruptedException {
         QueueEntry entry;
+
         synchronized (this) {
             while (buffer.isEmpty()) {
                 wait();
@@ -36,12 +43,13 @@ public class TopicQueue {
             entry = buffer.peek();
         }
 
-        entry.getLatch().await(5000);
+        entry.getLatch().await(TIMEOUT);
 
         synchronized (this) {
-            Event event = buffer.poll().getEvent();
-            notifyAll();
-            return event;
+            if (buffer.peek() == entry) {
+                buffer.poll();
+                notifyAll();
+            }
         }
     }
 
@@ -54,13 +62,15 @@ public class TopicQueue {
     }
 
     private static class QueueEntry {
+
         private final Event event;
         private final ModifiedCountdownLatch latch;
-        private final List<Integer> consumedBy = new ArrayList<>();
+        private final List<Integer> pendingConsumers;
 
-        public QueueEntry(Event event, int numberOfConsumers) {
+        public QueueEntry(Event event, List<Integer> consumers) {
             this.event = event;
-            this.latch = new ModifiedCountdownLatch(numberOfConsumers);
+            this.pendingConsumers = new ArrayList<>(consumers);
+            this.latch = new ModifiedCountdownLatch(pendingConsumers.size());
         }
 
         public Event getEvent() {
@@ -71,13 +81,12 @@ public class TopicQueue {
             return latch;
         }
 
-        public boolean hasConsumed(int deviceId) {
-            return consumedBy.contains(deviceId);
+        public boolean canConsume(int deviceId) {
+            return pendingConsumers.contains(deviceId);
         }
 
         public void registerConsumption(int deviceId) {
-            if (!hasConsumed(deviceId)) {
-                consumedBy.add(deviceId);
+            if (pendingConsumers.remove(Integer.valueOf(deviceId))) {
                 latch.countdown();
             }
         }

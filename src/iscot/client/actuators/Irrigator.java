@@ -12,18 +12,21 @@ import iscot.enums.Areas;
 import iscot.event.Event;
 import iscot.event.highlevelorder.AreaIrrigationOrderEvent;
 
-public class Irrigator {
+public class Irrigator extends AbstractActuadores {
 
-	private final Areas area;
-	private final JFrame janela;
-	private final IrrigationIcon irrigationIcon;
-	private final PainelHistorico historico;
+	private JFrame janela;
+	private IrrigationIcon irrigationIcon;
+	private PainelHistorico historico;
 
-	public Irrigator(Areas area) {
-		this.area = area;
+	public Irrigator(String[] args) {
+		super(args, Areas.Garden);
+	}
 
+	@Override
+	public void iniciarGUI() {
 		janela = new JFrame("Irrigador em " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+		fecharAoSair(janela);
 
 		JPanel painel = new JPanel(new BorderLayout(5, 5));
 		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -40,6 +43,7 @@ public class Irrigator {
 		janela.setVisible(true);
 	}
 
+	@Override
 	public void aplicarEvento(Event message) {
 		if (message instanceof AreaIrrigationOrderEvent order && order.getArea() == this.area) {
 				irrigationIcon.setAtiva(order.isLigado());
@@ -47,14 +51,11 @@ public class Irrigator {
 			}
 		}
 
-	public static void main(String[] args) throws InterruptedException {
-		if (args.length != 0 && args.length != 1) {
-			System.err.println("Invalid arguments!");
-			return;
+	public static void main(String[] args) {
+		Irrigator atuador = new Irrigator(args);
+		if (atuador.connect()) {
+			atuador.iniciarGUI();
+			atuador.startListening();
 		}
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.Garden;
-		Irrigator irr = new Irrigator(area);
-		Thread.sleep(1000);
-		irr.aplicarEvento(new AreaIrrigationOrderEvent(area, true));
 	}
 }

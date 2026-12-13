@@ -14,18 +14,21 @@ import iscot.event.Event;
 import iscot.event.highlevelorder.AreaTemperatureOrderEvent;
 import iscot.event.highlevelorder.AreaVentilationOrderEvent;
 
-public class ArCondicionado {
+public class ArCondicionado extends AbstractActuadores {
 
-    private final Areas area;
-    private final JFrame janela;
-    private final ACIcon arCond;
-    private final PainelHistorico painelHistorico;
+    private JFrame janela;
+    private ACIcon arCond;
+    private PainelHistorico painelHistorico;
 
-    public ArCondicionado(Areas area) {
-        this.area = area;
+    public ArCondicionado(String[] args) {
+        super(args, Areas.BedRoom);
+    }
 
+    @Override
+    public void iniciarGUI() {
         janela = new JFrame("Ar Condicionado em " + area);
         janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        fecharAoSair(janela);
 
         JPanel painel = new JPanel(new BorderLayout(5, 5));
         painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -42,6 +45,7 @@ public class ArCondicionado {
         janela.setVisible(true);
     }
 
+    @Override
     public void aplicarEvento(Event message) {
         if (message instanceof AreaTemperatureOrderEvent order && order.getArea() == this.area) {
             turnAC(order);
@@ -72,14 +76,11 @@ public class ArCondicionado {
         }
     }
 
-    public static void main(String[] args) throws InterruptedException {
-        if (args.length != 0 && args.length != 1) {
-            System.err.println("Invalid arguments!");
-            return;
+    public static void main(String[] args) {
+        ArCondicionado atuador = new ArCondicionado(args);
+        if (atuador.connect()) {
+            atuador.iniciarGUI();
+            atuador.startListening();
         }
-        Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.BedRoom;
-        ArCondicionado ac = new ArCondicionado(area);
-        Thread.sleep(1000);
-        ac.aplicarEvento(new AreaTemperatureOrderEvent(area, AirConditioningMode.Cold, 21.0f));
     }
 }
