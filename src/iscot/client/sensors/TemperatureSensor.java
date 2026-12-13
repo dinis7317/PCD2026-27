@@ -1,42 +1,31 @@
 package iscot.client.sensors;
 
-import java.awt.BorderLayout;
-
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-
-import iscot.client.gui.SensorControl;
+import iscot.client.ArgumentosCliente;
 import iscot.enums.Areas;
-import iscot.event.Event;
+import iscot.enums.DeviceType;
+import iscot.event.sensor.SensorEvent;
 import iscot.event.sensor.TemperatureSensorEvent;
 
-public class TemperatureSensor {
+public class TemperatureSensor extends AbstractSensors {
 
-	public static void main(String[] args) {
-		if (args.length > 1) {
-			System.err.println("Uso: TemperatureSensor [área]");
-			return;
-		}
-		final Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.BedRoom;
-
-		SensorControl slider = new SensorControl("🌡", "Temperatura - " + area, "°C",
-				0, 40, 0.5, 20,
-				valor -> emitir(new TemperatureSensorEvent(area, (float) valor)));
-
-		JPanel painel = new JPanel(new BorderLayout());
-		painel.add(slider, BorderLayout.CENTER);
-
-		JFrame janela = new JFrame("Sensor de temperatura - " + area);
-		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-		janela.setContentPane(painel);
-		janela.pack();
-		janela.setLocationRelativeTo(null);
-		janela.setVisible(true);
-
-		emitir(new TemperatureSensorEvent(area, (float) slider.getValor()));
+	public TemperatureSensor(String ip, int port, Areas area) {
+		super(ip, port, area, DeviceType.TemperatureSensor.name());
 	}
 
-	private static void emitir(Event evento) {
-		System.out.println("[sensor] " + evento);
+	@Override
+	protected SensorEvent criarEvento(float valor) {
+		return new TemperatureSensorEvent(area, valor);
+	}
+
+	@Override
+	protected void iniciarGUI() {
+		criarJanela("Sensor de temperatura", "🌡", "Temperatura", "°C", 0, 40, 0.5, 20);
+	}
+
+	public static void main(String[] args) {
+		ArgumentosCliente a = ArgumentosCliente.ler(args, Areas.BedRoom, DeviceType.TemperatureSensor.name());
+		if (a != null) {
+			new TemperatureSensor(a.ip, a.porto, a.area).iniciar();
+		}
 	}
 }

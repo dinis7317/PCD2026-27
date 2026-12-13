@@ -1,6 +1,7 @@
 package iscot.client;
 
 import java.awt.*;
+import java.io.IOException;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
@@ -8,10 +9,15 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
+import iscot.Iscot;
 import iscot.client.actuators.ArCondicionado;
 import iscot.client.actuators.Irrigator;
 import iscot.client.actuators.Light;
 import iscot.client.actuators.Ventilator;
+import iscot.client.deciders.IrrigationDecider;
+import iscot.client.deciders.LightingDecider;
+import iscot.client.deciders.TemperatureDecider;
+import iscot.client.deciders.VentilationDecider;
 import iscot.client.sensors.GroundMoistureSensor;
 import iscot.client.sensors.HumiditySensor;
 import iscot.client.sensors.LightSensor;
@@ -23,22 +29,57 @@ import iscot.event.highlevelorder.AreaIrrigationOrderEvent;
 import iscot.event.highlevelorder.AreaLightingOrderEvent;
 import iscot.event.highlevelorder.AreaTemperatureOrderEvent;
 import iscot.event.highlevelorder.AreaVentilationOrderEvent;
+import iscot.server.IscotServer;
 
+/**
+ * Arranca tudo numa só JVM: o servidor, os 4 decisores, os 4 atuadores e os 4 sensores,
+ * todos ligados e registados no servidor. Mostra também um tipo inexistente a ser recusado.
+ */
 public class RunEverything {
 
-	public static void main(String[] args) throws Exception {
-		LightSensor.main(new String[] { Areas.LivingRoom.name() });
-		TemperatureSensor.main(new String[] { Areas.BedRoom.name() });
-		HumiditySensor.main(new String[] { Areas.WC.name() });
-		GroundMoistureSensor.main(new String[] { Areas.Garden.name() });
+	private static final String IP = ArgumentosCliente.IP_POR_OMISSAO;
+	private static final int PORTO = ArgumentosCliente.PORTO_POR_OMISSAO;
 
-		Light luz = new Light(Areas.LivingRoom);
-		ArCondicionado ac = new ArCondicionado(Areas.BedRoom);
-		Ventilator ventilador = new Ventilator(Areas.WC);
-		Irrigator rega = new Irrigator(Areas.Garden);
+	public static void main(String[] args) {
+		arrancarServidor();
 
+		new LightingDecider(IP, PORTO, Areas.LivingRoom).iniciar();
+		new TemperatureDecider(IP, PORTO, Areas.BedRoom).iniciar();
+		new VentilationDecider(IP, PORTO, Areas.WC).iniciar();
+		new IrrigationDecider(IP, PORTO, Areas.Garden).iniciar();
+
+		Light luz = new Light(IP, PORTO, Areas.LivingRoom);
+		ArCondicionado ac = new ArCondicionado(IP, PORTO, Areas.BedRoom);
+		Ventilator ventilador = new Ventilator(IP, PORTO, Areas.WC);
+		Irrigator rega = new Irrigator(IP, PORTO, Areas.Garden);
+		luz.iniciar();
+		ac.iniciar();
+		ventilador.iniciar();
+		rega.iniciar();
+
+		new LightSensor(IP, PORTO, Areas.LivingRoom).iniciar();
+		new TemperatureSensor(IP, PORTO, Areas.BedRoom).iniciar();
+		new HumiditySensor(IP, PORTO, Areas.WC).iniciar();
+		new GroundMoistureSensor(IP, PORTO, Areas.Garden).iniciar();
+
+		// Requisito 2.1: um tipo que não existe é recusado pelo servidor
+		Iscot.main(new String[] { IP, String.valueOf(PORTO), "sala", "Torradeira" });
+
+		// Até à fase 6 as ordens ainda não passam pelo servidor: este painel aplica-as diretamente
 		criarCentroDeComando(luz, ac, ventilador, rega);
 		arrumarJanelas();
+	}
+
+	/** Abre o servidor nesta JVM. Se o porto já estiver ocupado, assume que já há um servidor a correr. */
+	private static void arrancarServidor() {
+		IscotServer servidor = new IscotServer(IP, PORTO);
+		try {
+			servidor.abrir(); // depois disto os clientes já se podem ligar, sem precisar de sleep
+		} catch (IOException e) {
+			System.out.println("Não abri o servidor (" + e.getMessage() + "): uso o que já está a correr.");
+			return;
+		}
+		new Thread(servidor::atenderClientes, "servidor").start();
 	}
 
 	private static void arrumarJanelas() {
@@ -65,10 +106,10 @@ public class RunEverything {
 		botao(pLuz, "Desligar luz", new AreaLightingOrderEvent(Areas.LivingRoom, false), luz::aplicarEvento);
 
 		JPanel pAc = grupo(painel, "Ar condicionado - BedRoom");
-		botao(pAc, "AC Cold 19 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Cold, 19), ac::aplicarEvento);
-		botao(pAc, "AC quente 23 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Heating, 23), ac::aplicarEvento);
+		botao(pAc, "AC frio 19 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Frio, 19), ac::aplicarEvento);
+		botao(pAc, "AC quente 23 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Aquecimento, 23), ac::aplicarEvento);
 		botao(pAc, "AC ventilação", new AreaVentilationOrderEvent(Areas.BedRoom, true), ac::aplicarEvento);
-		botao(pAc, "AC desligar", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Off, 0), ac::aplicarEvento);
+		botao(pAc, "AC desligar", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Desligado, 0), ac::aplicarEvento);
 
 		JPanel pVent = grupo(painel, "Ventilador - WC");
 		botao(pVent, "Ligar ventilador", new AreaVentilationOrderEvent(Areas.WC, true), ventilador::aplicarEvento);

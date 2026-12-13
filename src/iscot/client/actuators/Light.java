@@ -1,61 +1,44 @@
 package iscot.client.actuators;
 
-import java.awt.BorderLayout;
+import java.awt.Component;
 
-import javax.swing.BorderFactory;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-
+import iscot.client.ArgumentosCliente;
 import iscot.client.gui.LightIcon;
-import iscot.client.gui.PainelHistorico;
 import iscot.enums.Areas;
+import iscot.enums.DeviceType;
 import iscot.event.Event;
 import iscot.event.highlevelorder.AreaLightingOrderEvent;
 
-public class Light {
+public class Light extends AbstractActuadores {
 
-	private final Areas area;
-	private final JFrame janela;
-	private final LightIcon luz;
-	private final PainelHistorico historico;
+	private final LightIcon luz = new LightIcon();
 
-	public Light(Areas area) {
-		this.area = area;
-
-		janela = new JFrame("Luz em " + area);
-		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
-		JPanel painel = new JPanel(new BorderLayout(5, 5));
-		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-		luz = new LightIcon();
-		painel.add(luz, BorderLayout.CENTER);
-
-		historico = new PainelHistorico();
-		painel.add(historico, BorderLayout.SOUTH);
-
-		janela.setContentPane(painel);
-		janela.setLocation(600, 400);
-		janela.pack();
-		janela.setVisible(true);
+	public Light(String ip, int port, Areas area) {
+		super(ip, port, area, DeviceType.Light.name());
 	}
 
+	@Override
+	protected String nomeJanela() {
+		return "Luz";
+	}
+
+	@Override
+	protected Component icone() {
+		return luz;
+	}
+
+	@Override
 	public void aplicarEvento(Event message) {
 		if (message instanceof AreaLightingOrderEvent order && order.getArea() == this.area) {
-				luz.setLigada(order.isLigado());
-				historico.registarAcao(order.isLigado() ? "Lâmpada ligada" : "Lâmpada desligada");
+			luz.setLigada(order.isLigado());
+			historico.registarAcao(order.isLigado() ? "Lâmpada ligada" : "Lâmpada desligada");
 		}
 	}
 
-	public static void main(String[] args) throws InterruptedException {
-		if (args.length != 0 && args.length != 1) {
-			System.err.println("Invalid arguments!");
-			return;
+	public static void main(String[] args) {
+		ArgumentosCliente a = ArgumentosCliente.ler(args, Areas.LivingRoom, DeviceType.Light.name());
+		if (a != null) {
+			new Light(a.ip, a.porto, a.area).iniciar();
 		}
-
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.LivingRoom;
-		Light light = new Light(area);
-		Thread.sleep(1000);
-		light.aplicarEvento(new AreaLightingOrderEvent(area, true));
 	}
 }

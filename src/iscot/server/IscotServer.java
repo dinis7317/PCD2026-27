@@ -1,10 +1,7 @@
 package iscot.server;
 
-import iscot.enums.Type;
 import iscot.event.Event;
-import iscot.event.sensor.SensorEvent;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -20,6 +17,7 @@ public class IscotServer {
     private String ip;
     private int nextDeviceId = 1;
 
+    private ServerSocket serverSocket;
     private final TopicManager topicManager;
     private final List<ClientHandler> clients = new ArrayList<>();
 
@@ -36,41 +34,64 @@ public class IscotServer {
         this.topicManager = new TopicManager(this);
     }
 
-    public void startService() throws IOException {
+    /** Abre o porto. A partir daqui os clientes já se podem ligar (ficam em espera até serem aceites). */
+    public void abrir() throws IOException {
+        serverSocket = new ServerSocket(port, 50, InetAddress.getByName(ip));
+        topicManager.start();
+        System.out.println("Servidor IscoT à escuta em " + ip + ":" + port);
+    }
 
-        ServerSocket socket = new ServerSocket(
-                port, 50, InetAddress.getByName(ip)
-        );
-
-        System.out.println("Servidor no:" + ip + ":" + port);
-
+    /** Aceita ligações para sempre; cada cliente fica com uma thread ClientHandler dedicada. */
+    public void atenderClientes() {
         try {
-            topicManager.start();
-
             while (true) {
-                Socket clientSocket = socket.accept();
-                int deviceId = nextDeviceId++;
-                ClientHandler clientHandler = new ClientHandler(clientSocket, deviceId, this);
-                clientHandler.start();
-                System.out.println("Novo cliente: " + clientSocket.getInetAddress().getHostAddress());
+                Socket clientSocket = serverSocket.accept();
+                System.out.println("Nova ligação de " + clientSocket.getRemoteSocketAddress());
+                new ClientHandler(clientSocket, this).start();
             }
+        } catch (IOException e) {
+            System.out.println("O servidor deixou de aceitar ligações: " + e.getMessage());
         } finally {
-            socket.close();
+            fechar();
         }
+    }
+
+    public void startService() throws IOException {
+        abrir();
+        atenderClientes();
+    }
+
+    public void fechar() {
+        try {
+            if (serverSocket != null) {
+                serverSocket.close();
+            }
+        } catch (IOException e) {
+            System.out.println("Erro ao fechar o servidor: " + e.getMessage());
+        }
+    }
+
+    /** Id único em todo o sistema, atribuído a cada dispositivo cujo registo é aceite. */
+    public synchronized int gerarDeviceId() {
+        return nextDeviceId++;
     }
 
     public synchronized void registerClient(ClientHandler client) {
         clients.add(client);
+        System.out.println("Clientes registados: " + clients.size());
     }
 
     public synchronized void unregisterClient(ClientHandler client) {
         clients.remove(client);
+        System.out.println("Clientes registados: " + clients.size());
+    }
+
+    public synchronized int getNumberOfClients() {
+        return clients.size();
     }
 
     public synchronized int getNumberOfConsumers(Event event) {
         int count = 0;
-        Type consumerType = (event instanceof SensorEvent) ? Type.ACTUATOR : Type.SENSOR;
-
 
         for (ClientHandler client : clients) {
             if (client.getTipoCliente() == event.getType() && client.getArea() == event.getArea()) {
@@ -84,7 +105,7 @@ public class IscotServer {
         return topicManager;
     }
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         String ip = DEFAULT_IP;
         int port = DEFAULT_PORT;
 

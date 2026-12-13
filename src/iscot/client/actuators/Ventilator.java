@@ -1,60 +1,44 @@
 package iscot.client.actuators;
 
-import java.awt.BorderLayout;
+import java.awt.Component;
 
-import javax.swing.BorderFactory;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-
-import iscot.client.gui.PainelHistorico;
+import iscot.client.ArgumentosCliente;
 import iscot.client.gui.VentilatorIcon;
 import iscot.enums.Areas;
+import iscot.enums.DeviceType;
 import iscot.event.Event;
 import iscot.event.highlevelorder.AreaVentilationOrderEvent;
 
-public class Ventilator {
+public class Ventilator extends AbstractActuadores {
 
-	private final Areas area;
-	private final JFrame janela;
-	private final VentilatorIcon ventilator;
-	private final PainelHistorico historico;
+	private final VentilatorIcon ventilator = new VentilatorIcon();
 
-	public Ventilator(Areas area) {
-		this.area = area;
-
-		janela = new JFrame("Ventilador em " + area);
-		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
-		JPanel painel = new JPanel(new BorderLayout(5, 5));
-		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-		ventilator = new VentilatorIcon();
-		painel.add(ventilator, BorderLayout.CENTER);
-
-		historico = new PainelHistorico();
-		painel.add(historico, BorderLayout.SOUTH);
-
-		janela.setContentPane(painel);
-		janela.setLocation(600, 400);
-		janela.pack();
-		janela.setVisible(true);
+	public Ventilator(String ip, int port, Areas area) {
+		super(ip, port, area, DeviceType.Ventilator.name());
 	}
 
+	@Override
+	protected String nomeJanela() {
+		return "Ventilador";
+	}
+
+	@Override
+	protected Component icone() {
+		return ventilator;
+	}
+
+	@Override
 	public void aplicarEvento(Event message) {
 		if (message instanceof AreaVentilationOrderEvent order && order.getArea() == this.area) {
-				ventilator.setLigado(order.isLigado());
-				historico.registarAcao(order.isLigado() ? "Ventilador ligado" : "Ventilador desligado");
+			ventilator.setLigado(order.isLigado());
+			historico.registarAcao(order.isLigado() ? "Ventilador ligado" : "Ventilador desligado");
 		}
 	}
 
-	public static void main(String[] args) throws InterruptedException {
-		if (args.length != 0 && args.length != 1) {
-			System.err.println("Invalid arguments!");
-			return;
+	public static void main(String[] args) {
+		ArgumentosCliente a = ArgumentosCliente.ler(args, Areas.WC, DeviceType.Ventilator.name());
+		if (a != null) {
+			new Ventilator(a.ip, a.porto, a.area).iniciar();
 		}
-		Areas area = (args.length == 1) ? Areas.valueOf(args[0]) : Areas.WC;
-		Ventilator vent = new Ventilator(area);
-		Thread.sleep(1000);
-		vent.aplicarEvento(new AreaVentilationOrderEvent(area, true));
 	}
 }
