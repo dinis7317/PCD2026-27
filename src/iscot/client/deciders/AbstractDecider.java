@@ -4,11 +4,13 @@ import java.io.IOException;
 
 import iscot.client.AbstractClient;
 import iscot.enums.Areas;
+import iscot.event.Event;
 import iscot.event.highlevelorder.HighLevelOrderEvent;
+import iscot.event.sensor.SensorEvent;
 
 /**
- * Base dos decisores: ligação ao servidor (herdada), thread de escuta para receber as
- * leituras dos sensores e envio de ordens de alto nível. A lógica de decisão entra na fase 6.
+ * Base dos decisores: recebem as leituras dos sensores da sua área, decidem e publicam
+ * ordens de alto nível para os atuadores.
  */
 public abstract class AbstractDecider extends AbstractClient {
 
@@ -19,6 +21,26 @@ public abstract class AbstractDecider extends AbstractClient {
 	@Override
 	protected void aposRegisto() {
 		iniciarEscuta();
+	}
+
+	/**
+	 * Decide que ordem dar para esta leitura. Devolve null se não houver nada a mudar.
+	 * Só é chamado pela thread de escuta, por isso o estado de cada decisor não precisa de synchronized.
+	 */
+	protected abstract HighLevelOrderEvent decidir(SensorEvent leitura);
+
+	@Override
+	protected void processarEvento(Event evento) {
+		if (!(evento instanceof SensorEvent leitura)) {
+			super.processarEvento(evento);
+			return;
+		}
+		HighLevelOrderEvent ordem = decidir(leitura);
+		if (ordem == null) {
+			System.out.println(descricao() + ": " + leitura + " -> nada a mudar");
+		} else {
+			publicar(ordem);
+		}
 	}
 
 	/** Envia uma ordem de alto nível ao servidor, que a publica para os atuadores. */

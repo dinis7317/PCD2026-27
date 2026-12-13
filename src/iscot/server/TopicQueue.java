@@ -1,85 +1,39 @@
 package iscot.server;
 
-import java.util.*;
+import java.util.LinkedList;
 
-import iscot.coordination.ModifiedCountdownLatch;
 import iscot.event.Event;
 
+/**
+ * Fila FIFO de um tópico, feita só com synchronized/wait/notifyAll.
+ * O evento da cabeça só sai da fila depois de ser entregue (e, na fase 7, consumido)
+ * por todos os subscritores; por isso há peek e remoção em separado.
+ */
 public class TopicQueue {
-    private final IscotServer server;
-    private final Queue<QueueEntry> buffer = new LinkedList<>();
+    private final LinkedList<Event> fila = new LinkedList<>();
 
-    public TopicQueue(IscotServer server) {
-        this.server = server;
-    }
-
-    public synchronized void put(Event event, int numberOfConsumers) {
-        buffer.add(new QueueEntry(event, numberOfConsumers));
+    /** Põe um evento no fim da fila e acorda quem estiver à espera de eventos. */
+    public synchronized void put(Event evento) {
+        fila.addLast(evento);
         notifyAll();
     }
 
-    public synchronized Event getNextEvent(int deviceId) throws InterruptedException{
-        while (buffer.isEmpty() || buffer.peek().hasConsumed(deviceId)) {
+    /** Espera até haver um evento e devolve o da cabeça, sem o tirar da fila. */
+    public synchronized Event peekBlocking() throws InterruptedException {
+        while (fila.isEmpty()) {
             wait();
         }
-
-        return buffer.peek().getEvent();
+        return fila.getFirst();
     }
 
-    public Event removeEvent() throws InterruptedException {
-        QueueEntry entry;
-        synchronized (this) {
-            while (buffer.isEmpty()) {
-                wait();
-            }
-
-            entry = buffer.peek();
-        }
-
-        entry.getLatch().await(5000);
-
-        synchronized (this) {
-            Event event = buffer.poll().getEvent();
-            notifyAll();
-            return event;
+    /** Tira o evento da cabeça (depois de ter sido consumido). */
+    public synchronized void removeHead() {
+        if (!fila.isEmpty()) {
+            fila.removeFirst();
         }
     }
 
-    public synchronized void registerConsumption(int deviceId, Event event) {
-        QueueEntry entry = buffer.peek();
-
-        if (entry != null && entry.getEvent() == event) {
-            entry.registerConsumption(deviceId);
-        }
-    }
-
-    private static class QueueEntry {
-        private final Event event;
-        private final ModifiedCountdownLatch latch;
-        private final List<Integer> consumedBy = new ArrayList<>();
-
-        public QueueEntry(Event event, int numberOfConsumers) {
-            this.event = event;
-            this.latch = new ModifiedCountdownLatch(numberOfConsumers);
-        }
-
-        public Event getEvent() {
-            return event;
-        }
-
-        public ModifiedCountdownLatch getLatch() {
-            return latch;
-        }
-
-        public boolean hasConsumed(int deviceId) {
-            return consumedBy.contains(deviceId);
-        }
-
-        public void registerConsumption(int deviceId) {
-            if (!hasConsumed(deviceId)) {
-                consumedBy.add(deviceId);
-                latch.countdown();
-            }
-        }
+    public synchronized int size() {
+        return fila.size();
     }
 }

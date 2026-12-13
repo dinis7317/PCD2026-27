@@ -1,13 +1,8 @@
 package iscot.client;
 
-import java.awt.*;
+import java.awt.Frame;
+import java.awt.Toolkit;
 import java.io.IOException;
-import java.util.function.Consumer;
-
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
 
 import iscot.Iscot;
 import iscot.client.actuators.ArCondicionado;
@@ -22,18 +17,18 @@ import iscot.client.sensors.GroundMoistureSensor;
 import iscot.client.sensors.HumiditySensor;
 import iscot.client.sensors.LightSensor;
 import iscot.client.sensors.TemperatureSensor;
-import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
-import iscot.event.Event;
-import iscot.event.highlevelorder.AreaIrrigationOrderEvent;
-import iscot.event.highlevelorder.AreaLightingOrderEvent;
-import iscot.event.highlevelorder.AreaTemperatureOrderEvent;
-import iscot.event.highlevelorder.AreaVentilationOrderEvent;
 import iscot.server.IscotServer;
 
 /**
- * Arranca tudo numa só JVM: o servidor, os 4 decisores, os 4 atuadores e os 4 sensores,
- * todos ligados e registados no servidor. Mostra também um tipo inexistente a ser recusado.
+ * Arranca tudo numa só JVM: o servidor e uma casa de exemplo, com todos os clientes ligados
+ * ao servidor. Mexer nos sliders dos sensores faz as ordens chegarem aos atuadores:
+ * sensor -> servidor -> decisor -> servidor -> atuadores.
+ *
+ *   Sala:   sensor de luz, decisor de iluminação, 2 lâmpadas
+ *   Quarto: sensores de temperatura e humidade, decisores de temperatura e ventilação,
+ *           ar condicionado e ventilador
+ *   Jardim: sensor de humidade do solo, decisor de rega, rega
  */
 public class RunEverything {
 
@@ -43,30 +38,26 @@ public class RunEverything {
 	public static void main(String[] args) {
 		arrancarServidor();
 
+		// Primeiro decisores e atuadores, para já estarem subscritos quando os sensores enviarem o valor inicial
 		new LightingDecider(IP, PORTO, Areas.LivingRoom).iniciar();
 		new TemperatureDecider(IP, PORTO, Areas.BedRoom).iniciar();
-		new VentilationDecider(IP, PORTO, Areas.WC).iniciar();
+		new VentilationDecider(IP, PORTO, Areas.BedRoom).iniciar();
 		new IrrigationDecider(IP, PORTO, Areas.Garden).iniciar();
 
-		Light luz = new Light(IP, PORTO, Areas.LivingRoom);
-		ArCondicionado ac = new ArCondicionado(IP, PORTO, Areas.BedRoom);
-		Ventilator ventilador = new Ventilator(IP, PORTO, Areas.WC);
-		Irrigator rega = new Irrigator(IP, PORTO, Areas.Garden);
-		luz.iniciar();
-		ac.iniciar();
-		ventilador.iniciar();
-		rega.iniciar();
+		new Light(IP, PORTO, Areas.LivingRoom).iniciar();
+		new Light(IP, PORTO, Areas.LivingRoom).iniciar();
+		new ArCondicionado(IP, PORTO, Areas.BedRoom).iniciar();
+		new Ventilator(IP, PORTO, Areas.BedRoom).iniciar();
+		new Irrigator(IP, PORTO, Areas.Garden).iniciar();
 
 		new LightSensor(IP, PORTO, Areas.LivingRoom).iniciar();
 		new TemperatureSensor(IP, PORTO, Areas.BedRoom).iniciar();
-		new HumiditySensor(IP, PORTO, Areas.WC).iniciar();
+		new HumiditySensor(IP, PORTO, Areas.BedRoom).iniciar();
 		new GroundMoistureSensor(IP, PORTO, Areas.Garden).iniciar();
 
 		// Requisito 2.1: um tipo que não existe é recusado pelo servidor
 		Iscot.main(new String[] { IP, String.valueOf(PORTO), "sala", "Torradeira" });
 
-		// Até à fase 6 as ordens ainda não passam pelo servidor: este painel aplica-as diretamente
-		criarCentroDeComando(luz, ac, ventilador, rega);
 		arrumarJanelas();
 	}
 
@@ -95,51 +86,5 @@ public class RunEverything {
 			x += f.getWidth() + 10;
 			alturaLinha = Math.max(alturaLinha, f.getHeight());
 		}
-	}
-
-	private static void criarCentroDeComando(Light luz, ArCondicionado ac, Ventilator ventilador, Irrigator rega) {
-		JPanel painel = new JPanel(new GridLayout(0, 1, 5, 5));
-		painel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-		JPanel pLuz = grupo(painel, "Luz - LivingRoom");
-		botao(pLuz, "Ligar luz", new AreaLightingOrderEvent(Areas.LivingRoom, true), luz::aplicarEvento);
-		botao(pLuz, "Desligar luz", new AreaLightingOrderEvent(Areas.LivingRoom, false), luz::aplicarEvento);
-
-		JPanel pAc = grupo(painel, "Ar condicionado - BedRoom");
-		botao(pAc, "AC frio 19 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Frio, 19), ac::aplicarEvento);
-		botao(pAc, "AC quente 23 ºC", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Aquecimento, 23), ac::aplicarEvento);
-		botao(pAc, "AC ventilação", new AreaVentilationOrderEvent(Areas.BedRoom, true), ac::aplicarEvento);
-		botao(pAc, "AC desligar", new AreaTemperatureOrderEvent(Areas.BedRoom, AirConditioningMode.Desligado, 0), ac::aplicarEvento);
-
-		JPanel pVent = grupo(painel, "Ventilador - WC");
-		botao(pVent, "Ligar ventilador", new AreaVentilationOrderEvent(Areas.WC, true), ventilador::aplicarEvento);
-		botao(pVent, "Desligar ventilador", new AreaVentilationOrderEvent(Areas.WC, false), ventilador::aplicarEvento);
-
-		JPanel pRega = grupo(painel, "Rega - Garden");
-		botao(pRega, "Ligar rega", new AreaIrrigationOrderEvent(Areas.Garden, true), rega::aplicarEvento);
-		botao(pRega, "Desligar rega", new AreaIrrigationOrderEvent(Areas.Garden, false), rega::aplicarEvento);
-
-		JFrame janela = new JFrame("Centro de comando");
-		janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-		janela.setContentPane(painel);
-		janela.pack();
-		janela.setLocation(10, 10);
-		janela.setVisible(true);
-	}
-
-	private static JPanel grupo(JPanel pai, String titulo) {
-		JPanel p = new JPanel(new GridLayout(0, 2, 5, 5));
-		p.setBorder(BorderFactory.createTitledBorder(titulo));
-		pai.add(p);
-		return p;
-	}
-
-	private static void botao(JPanel p, String texto, Event evento, Consumer<Event> atuador) {
-		JButton b = new JButton(texto);
-		b.addActionListener(a -> {
-			System.out.println("Ordem enviada: " + evento);
-			atuador.accept(evento);
-		});
-		p.add(b);
 	}
 }

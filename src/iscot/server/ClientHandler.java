@@ -50,6 +50,7 @@ public class ClientHandler extends Thread {
 			}
 		} finally {
 			if (estaRegistado()) {
+				server.getTopicManager().cancelarSubscricoes(this);
 				server.unregisterClient(this);
 			}
 			try {
@@ -90,8 +91,9 @@ public class ClientHandler extends Thread {
 		deviceId = server.gerarDeviceId();
 
 		send(deviceId); // o cliente fica a saber o seu id único
-		server.registerClient(this); // só depois de enviar o id, para nenhum evento chegar antes dele
+		server.registerClient(this);
 		System.out.println("Registado: " + descricao());
+		server.getTopicManager().subscrever(this); // só depois de enviar o id, para nenhum evento chegar antes dele
 		return true;
 	}
 
@@ -111,7 +113,7 @@ public class ClientHandler extends Thread {
 
 			if (recebido instanceof Event evento && podePublicar(evento)) {
 				System.out.println("[" + descricao() + "] publicou: " + evento);
-				// Fase 6: entregar o evento ao tópico para chegar a quem o consome
+				server.getTopicManager().publicar(evento);
 			} else {
 				System.out.println("[" + descricao() + "] mensagem recusada: " + recebido);
 			}
@@ -144,12 +146,7 @@ public class ClientHandler extends Thread {
 		}
 	}
 
-	// Ainda não é usado: a fase 6 encaminha por aqui os eventos recebidos.
-	private void publishEvent(Event event) {
-		int numberOfConsumers = server.getNumberOfConsumers(event);
 
-		server.getTopicManager().publishEvent(event, numberOfConsumers);
-	}
 
 	// synchronized: várias threads do servidor vão poder escrever para este cliente
 	public synchronized void send(Object o) throws IOException {

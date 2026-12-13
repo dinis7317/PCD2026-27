@@ -1,7 +1,5 @@
 package iscot.server;
 
-import iscot.event.Event;
-
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -18,7 +16,7 @@ public class IscotServer {
     private int nextDeviceId = 1;
 
     private ServerSocket serverSocket;
-    private final TopicManager topicManager;
+    private final TopicManager topicManager = new TopicManager();
     private final List<ClientHandler> clients = new ArrayList<>();
 
 
@@ -30,14 +28,11 @@ public class IscotServer {
             this.ip = ip;
             this.port = port;
         }
-
-        this.topicManager = new TopicManager(this);
     }
 
     /** Abre o porto. A partir daqui os clientes já se podem ligar (ficam em espera até serem aceites). */
     public void abrir() throws IOException {
         serverSocket = new ServerSocket(port, 50, InetAddress.getByName(ip));
-        topicManager.start();
         System.out.println("Servidor IscoT à escuta em " + ip + ":" + port);
     }
 
@@ -90,17 +85,6 @@ public class IscotServer {
         return clients.size();
     }
 
-    public synchronized int getNumberOfConsumers(Event event) {
-        int count = 0;
-
-        for (ClientHandler client : clients) {
-            if (client.getTipoCliente() == event.getType() && client.getArea() == event.getArea()) {
-                count++;
-            }
-        }
-        return count;
-    }
-
     public TopicManager getTopicManager() {
         return topicManager;
     }
@@ -125,7 +109,4 @@ public class IscotServer {
         }
     }
 
-    public <T extends Event> void notifyDeletedMessage(T removedEvent) {
-
-    }
 }
