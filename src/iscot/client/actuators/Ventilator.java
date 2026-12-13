@@ -28,11 +28,13 @@ public class Ventilator extends AbstractActuadores {
 	}
 
 	@Override
-	public void aplicarEvento(Event message) {
+	public boolean aplicarEvento(Event message) {
 		if (message instanceof AreaVentilationOrderEvent order && order.getArea() == this.area) {
 			ventilator.setLigado(order.isLigado());
 			historico.registarAcao(order.isLigado() ? "Ventilador ligado" : "Ventilador desligado");
+			return true;
 		}
+		return false; // não é uma ordem para este ventilador
 	}
 
 	public static void main(String[] args) {

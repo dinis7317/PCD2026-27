@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.lang.reflect.InvocationTargetException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
@@ -33,8 +34,11 @@ public abstract class AbstractActuadores extends AbstractClient {
 	/** Componente gráfico que mostra o estado do dispositivo. */
 	protected abstract Component icone();
 
-	/** Aplica uma ordem de alto nível ao dispositivo (atualiza o ícone e o histórico). */
-	public abstract void aplicarEvento(Event evento);
+	/**
+	 * Aplica uma ordem de alto nível ao dispositivo (atualiza o ícone e o histórico).
+	 * Devolve true se a ordem foi cumprida, false se não foi (ex.: AC a aquecer recusa ventilar).
+	 */
+	public abstract boolean aplicarEvento(Event evento);
 
 	@Override
 	protected void aposRegisto() {
@@ -44,13 +48,24 @@ public abstract class AbstractActuadores extends AbstractClient {
 
 	/**
 	 * As ordens chegam na thread de escuta, mas a janela (Swing) só pode ser mexida na thread
-	 * do Swing (EDT). O invokeLater passa o trabalho para essa thread.
+	 * do Swing (EDT). O invokeAndWait corre a ordem nessa thread e espera que termine, para a
+	 * confirmação enviada ao servidor dizer se a ordem foi mesmo cumprida (OK) ou não (NOK).
 	 */
 	@Override
 	protected boolean processarEvento(Event evento) {
 		System.out.println(descricao() + " recebeu: " + evento);
-		SwingUtilities.invokeLater(() -> aplicarEvento(evento));
-		return true;
+		boolean[] cumprida = new boolean[1];
+		try {
+			SwingUtilities.invokeAndWait(() -> cumprida[0] = aplicarEvento(evento));
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return false;
+		} catch (InvocationTargetException e) {
+			System.err.println(descricao() + ": erro ao aplicar " + evento + " (" + e.getCause() + ")");
+			return false;
+		}
+		System.out.println(descricao() + (cumprida[0] ? " cumpriu: " : " não cumpriu: ") + evento);
+		return cumprida[0];
 	}
 
 	protected void iniciarGUI() {

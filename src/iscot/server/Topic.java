@@ -24,6 +24,7 @@ public class Topic extends Thread {
     // Evento à cabeça da fila, à espera de confirmações (protegidos pelo lock do tópico)
     private Event eventoAtual;
     private List<ClientHandler> porConfirmar;
+    private List<ClientHandler> naoCumpriram; // confirmaram com NOK
     private ModifiedCountdownLatch latch;
 
     public Topic(String nome) {
@@ -51,8 +52,9 @@ public class Topic extends Thread {
     }
 
     /**
-     * Regista que um cliente consumiu o evento atual. Ignora confirmações de outro evento
-     * (por exemplo, que chegaram depois do tempo de espera) e de quem não era destinatário.
+     * Regista que um cliente consumiu o evento atual e se o cumpriu (OK) ou não (NOK).
+     * Ignora confirmações de outro evento (por exemplo, que chegaram depois do tempo de espera)
+     * e de quem não era destinatário.
      */
     public synchronized void confirmar(ClientHandler cliente, ReceptionConfirmationMessage confirmacao) {
         if (eventoAtual == null || confirmacao.getEventId() != eventoAtual.getId()) {
@@ -62,9 +64,12 @@ public class Topic extends Thread {
         if (!porConfirmar.remove(cliente)) {
             return; // não era destinatário ou já tinha confirmado
         }
+        if (!confirmacao.isOk()) {
+            naoCumpriram.add(cliente);
+        }
         latch.countdown();
         System.out.println("[tópico " + nome + "] #" + eventoAtual.getId() + " confirmado por "
-                + cliente.descricao() + " (faltam " + porConfirmar.size() + ")");
+                + cliente.descricao() + ": " + confirmacao.getStatus() + " (faltam " + porConfirmar.size() + ")");
     }
 
     /**
@@ -85,17 +90,30 @@ public class Topic extends Thread {
     private synchronized ModifiedCountdownLatch prepararConfirmacoes(Event evento, List<ClientHandler> destinos) {
         eventoAtual = evento;
         porConfirmar = new ArrayList<>(destinos);
+        naoCumpriram = new ArrayList<>();
         latch = new ModifiedCountdownLatch(destinos.size());
         return latch;
     }
 
-    /** Termina a espera e devolve quem não confirmou. */
-    private synchronized List<ClientHandler> terminarConfirmacoes() {
-        List<ClientHandler> faltam = porConfirmar;
+    /**
+     * Termina a espera e regista o resultado da interação: só há pleno sucesso se todos os
+     * destinatários confirmaram e todos com OK.
+     */
+    private synchronized void terminarConfirmacoes(int numDestinos) {
+        String prefixo = "[tópico " + nome + "] #" + eventoAtual.getId();
+        if (porConfirmar.isEmpty() && naoCumpriram.isEmpty()) {
+            System.out.println(prefixo + " consumido por todos (" + numDestinos + "): pleno sucesso");
+        } else if (porConfirmar.isEmpty()) {
+            System.out.println(prefixo + " consumido por todos (" + numDestinos + "), mas não cumprido por "
+                    + nomes(naoCumpriram));
+        } else {
+            System.out.println(prefixo + ": tempo esgotado, sem confirmação de " + nomes(porConfirmar)
+                    + (naoCumpriram.isEmpty() ? "" : "; não cumprido por " + nomes(naoCumpriram)));
+        }
         eventoAtual = null;
         porConfirmar = null;
+        naoCumpriram = null;
         latch = null;
-        return faltam;
     }
 
     /** Entrega os eventos pela ordem em que chegaram. Só avança quando o da cabeça foi consumido. */
@@ -120,17 +138,8 @@ public class Topic extends Thread {
                                 + cliente.descricao() + ": " + evento);
                     }
                 }
-
                 espera.await(TEMPO_ESPERA_MS); // a thread do tópico fica aqui até todos confirmarem
-
-                List<ClientHandler> faltam = terminarConfirmacoes();
-                if (faltam.isEmpty()) {
-                    System.out.println("[tópico " + nome + "] #" + evento.getId() + " consumido por todos ("
-                            + destinos.size() + ")");
-                } else {
-                    System.out.println("[tópico " + nome + "] #" + evento.getId() + ": tempo esgotado, sem confirmação de "
-                            + nomes(faltam));
-                }
+                terminarConfirmacoes(destinos.size());
                 fila.removeHead();
             }
         } catch (InterruptedException e) {

@@ -28,11 +28,13 @@ public class Irrigator extends AbstractActuadores {
 	}
 
 	@Override
-	public void aplicarEvento(Event message) {
+	public boolean aplicarEvento(Event message) {
 		if (message instanceof AreaIrrigationOrderEvent order && order.getArea() == this.area) {
 			irrigationIcon.setAtiva(order.isLigado());
 			historico.registarAcao(order.isLigado() ? "Rega ligada" : "Rega desligada");
+			return true;
 		}
+		return false; // não é uma ordem para esta rega
 	}
 
 	public static void main(String[] args) {

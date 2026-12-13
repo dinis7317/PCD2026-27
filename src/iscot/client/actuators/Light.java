@@ -28,11 +28,13 @@ public class Light extends AbstractActuadores {
 	}
 
 	@Override
-	public void aplicarEvento(Event message) {
+	public boolean aplicarEvento(Event message) {
 		if (message instanceof AreaLightingOrderEvent order && order.getArea() == this.area) {
 			luz.setLigada(order.isLigado());
 			historico.registarAcao(order.isLigado() ? "Lâmpada ligada" : "Lâmpada desligada");
+			return true;
 		}
+		return false; // não é uma ordem para esta lâmpada
 	}
 
 	public static void main(String[] args) {

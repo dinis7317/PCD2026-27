@@ -30,21 +30,27 @@ public class ArCondicionado extends AbstractActuadores {
     }
 
     @Override
-    public void aplicarEvento(Event message) {
+    public boolean aplicarEvento(Event message) {
         if (message instanceof AreaTemperatureOrderEvent order && order.getArea() == this.area) {
             turnAC(order);
-        } else if (message instanceof AreaVentilationOrderEvent order && order.getArea() == this.area) {
+            return true;
+        }
+        if (message instanceof AreaVentilationOrderEvent order && order.getArea() == this.area) {
             AirConditioningMode atual = arCond.getModo();
-            if (atual == AirConditioningMode.Frio || atual == AirConditioningMode.Aquecimento) {
-                System.out.println("Ordem de ventilação ignorada: AC em " + atual);
-            } else if (order.isLigado()) {
+            if (order.isLigado()) {
+                if (atual == AirConditioningMode.Frio || atual == AirConditioningMode.Aquecimento) {
+                    System.out.println("Ordem de ventilação ignorada: AC em " + atual);
+                    return false; // a aquecer/arrefecer não passa a ventilação: ordem não cumprida
+                }
                 arCond.setModo(AirConditioningMode.Ventilação);
                 historico.registarAcao("AC em Ventilação");
             } else if (atual == AirConditioningMode.Ventilação) {
                 arCond.setModo(AirConditioningMode.Desligado);
                 historico.registarAcao("AC desligado");
             }
+            return true; // desligar a ventilação com o AC noutro modo: já está cumprido
         }
+        return false; // não é uma ordem para este AC
     }
 
     private void turnAC(AreaTemperatureOrderEvent order) {
