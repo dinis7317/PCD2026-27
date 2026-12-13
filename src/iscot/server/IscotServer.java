@@ -30,13 +30,11 @@ public class IscotServer {
         }
     }
 
-    /** Abre o porto. A partir daqui os clientes já se podem ligar (ficam em espera até serem aceites). */
     public void abrir() throws IOException {
         serverSocket = new ServerSocket(port, 50, InetAddress.getByName(ip));
         System.out.println("Servidor IscoT à escuta em " + ip + ":" + port);
     }
 
-    /** Aceita ligações para sempre; cada cliente fica com uma thread ClientHandler dedicada. */
     public void atenderClientes() {
         try {
             while (true) {
@@ -66,7 +64,6 @@ public class IscotServer {
         }
     }
 
-    /** Id único em todo o sistema, atribuído a cada dispositivo cujo registo é aceite. */
     public synchronized int gerarDeviceId() {
         return nextDeviceId++;
     }

@@ -80,8 +80,6 @@ public class SensorControl extends JPanel {
         slider.addChangeListener(e -> {
             atualizarEtiqueta();
 
-            // Comunicar apenas quando o utilizador
-            // termina de arrastar o slider.
             if (!slider.getValueIsAdjusting()
                     && this.atualizador != null) {
                 this.atualizador.accept(getValor());

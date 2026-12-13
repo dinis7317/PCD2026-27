@@ -16,10 +16,6 @@ import iscot.client.gui.PainelHistorico;
 import iscot.enums.Areas;
 import iscot.event.Event;
 
-/**
- * Base dos atuadores: ligação ao servidor (herdada), janela com o ícone do dispositivo
- * e o histórico de ações, e thread de escuta para receber as ordens.
- */
 public abstract class AbstractActuadores extends AbstractClient {
 
 	protected final PainelHistorico historico = new PainelHistorico();
@@ -28,16 +24,10 @@ public abstract class AbstractActuadores extends AbstractClient {
 		super(ip, port, area, tipoDispositivo);
 	}
 
-	/** Nome que aparece no título da janela, ex.: "Luz". */
 	protected abstract String nomeJanela();
 
-	/** Componente gráfico que mostra o estado do dispositivo. */
 	protected abstract Component icone();
 
-	/**
-	 * Aplica uma ordem de alto nível ao dispositivo (atualiza o ícone e o histórico).
-	 * Devolve true se a ordem foi cumprida, false se não foi (ex.: AC a aquecer recusa ventilar).
-	 */
 	public abstract boolean aplicarEvento(Event evento);
 
 	@Override
@@ -46,11 +36,6 @@ public abstract class AbstractActuadores extends AbstractClient {
 		iniciarEscuta();
 	}
 
-	/**
-	 * As ordens chegam na thread de escuta, mas a janela (Swing) só pode ser mexida na thread
-	 * do Swing (EDT). O invokeAndWait corre a ordem nessa thread e espera que termine, para a
-	 * confirmação enviada ao servidor dizer se a ordem foi mesmo cumprida (OK) ou não (NOK).
-	 */
 	@Override
 	protected boolean processarEvento(Event evento) {
 		System.out.println(descricao() + " recebeu: " + evento);

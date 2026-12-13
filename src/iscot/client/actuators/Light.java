@@ -34,7 +34,7 @@ public class Light extends AbstractActuadores {
 			historico.registarAcao(order.isLigado() ? "Lâmpada ligada" : "Lâmpada desligada");
 			return true;
 		}
-		return false; // não é uma ordem para esta lâmpada
+		return false;
 	}
 
 	public static void main(String[] args) {

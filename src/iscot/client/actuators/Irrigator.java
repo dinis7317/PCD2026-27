@@ -34,7 +34,7 @@ public class Irrigator extends AbstractActuadores {
 			historico.registarAcao(order.isLigado() ? "Rega ligada" : "Rega desligada");
 			return true;
 		}
-		return false; // não é uma ordem para esta rega
+		return false;
 	}
 
 	public static void main(String[] args) {

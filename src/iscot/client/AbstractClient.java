@@ -10,10 +10,6 @@ import iscot.event.Event;
 import iscot.event.RegistrationEvent;
 import iscot.event.ReceptionConfirmationMessage;
 
-/**
- * Base de todos os clientes (sensores, decisores e atuadores): liga-se ao servidor, regista-se
- * com a área e o tipo de dispositivo e guarda o id único que o servidor lhe atribui.
- */
 public abstract class AbstractClient {
 
 	protected final String ip;
@@ -33,7 +29,6 @@ public abstract class AbstractClient {
 		this.tipoDispositivo = tipoDispositivo;
 	}
 
-	/** Liga-se e regista-se; se o servidor aceitar, arranca o resto do cliente (janela, escuta...). */
 	public boolean iniciar() {
 		if (!connect()) {
 			return false;
@@ -42,10 +37,8 @@ public abstract class AbstractClient {
 		return true;
 	}
 
-	/** O que cada tipo de cliente faz depois de o servidor aceitar o registo. */
 	protected abstract void aposRegisto();
 
-	/** Abre a ligação e envia o RegistrationEvent. Devolve false se não ligar ou se for recusado. */
 	public boolean connect() {
 		try {
 			socket = new Socket(ip, port);
@@ -72,20 +65,15 @@ public abstract class AbstractClient {
 		}
 	}
 
-	/** Envia um objeto ao servidor. synchronized: a GUI e a thread de escuta podem enviar ao mesmo tempo. */
 	public synchronized void send(Object obj) throws IOException {
 		if (out == null) {
 			throw new IOException("não está ligado ao servidor");
 		}
 		out.writeObject(obj);
 		out.flush();
-		out.reset(); // esquece os objetos já enviados (senão o stream guarda-os todos em memória)
+		out.reset();
 	}
 
-	/**
-	 * Arranca a thread que fica a ouvir o servidor (decisores e atuadores). Mantém o cliente vivo
-	 * e deteta quando o servidor se desliga.
-	 */
 	protected void iniciarEscuta() {
 		new Thread(() -> {
 			try {
@@ -100,10 +88,6 @@ public abstract class AbstractClient {
 		}, "escuta-" + tipoDispositivo + "-" + deviceId).start();
 	}
 
-	/**
-	 * Chamado na thread de escuta por cada objeto que chega do servidor. Depois de tratar um
-	 * evento, confirma ao servidor que o consumiu (é isto que faz andar o latch do tópico).
-	 */
 	private void aoReceber(Object obj) throws IOException {
 		if (obj instanceof Event evento) {
 			boolean ok = processarEvento(evento);
@@ -113,10 +97,6 @@ public abstract class AbstractClient {
 		}
 	}
 
-	/**
-	 * Trata um evento enviado pelo servidor e diz se correu bem. Por omissão só o mostra;
-	 * decisores e atuadores redefinem.
-	 */
 	protected boolean processarEvento(Event evento) {
 		System.out.println(descricao() + " recebeu: " + evento);
 		return true;

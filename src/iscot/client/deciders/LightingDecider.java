@@ -8,12 +8,11 @@ import iscot.event.highlevelorder.HighLevelOrderEvent;
 import iscot.event.sensor.LightSensorEvent;
 import iscot.event.sensor.SensorEvent;
 
-/** Pouca luz (menos de 200 lux) liga as luzes da área; luz suficiente desliga-as. */
 public class LightingDecider extends AbstractDecider {
 
 	private static final float LIMIAR_LUX = 200;
 
-	private Boolean luzesLigadas; // última ordem dada (null = ainda nenhuma)
+	private Boolean luzesLigadas;
 
 	public LightingDecider(String ip, int port, Areas area) {
 		super(ip, port, area, DeviceType.LightingDecider.name());
@@ -26,7 +25,7 @@ public class LightingDecider extends AbstractDecider {
 		}
 		boolean ligar = leitura.getValor() < LIMIAR_LUX;
 		if (luzesLigadas != null && luzesLigadas == ligar) {
-			return null; // já estão assim: não repete a ordem
+			return null;
 		}
 		luzesLigadas = ligar;
 		return new AreaLightingOrderEvent(area, ligar);

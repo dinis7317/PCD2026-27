@@ -18,15 +18,6 @@ import iscot.client.sensors.LightSensor;
 import iscot.client.sensors.TemperatureSensor;
 import iscot.enums.DeviceType;
 
-/**
- * Ponto de entrada único de qualquer cliente (secção 2.1 do enunciado):
- *
- *   java iscot.Iscot IP PORT AreaDispositivo TipoDispositivo
- *   ex.: java iscot.Iscot 127.0.0.1 8080 sala Light
- *
- * Escolhe o programa pelo TipoDispositivo. Um tipo desconhecido é enviado na mesma ao
- * servidor, que recusa a ligação.
- */
 public class Iscot {
 
 	public static void main(String[] args) {
@@ -59,7 +50,6 @@ public class Iscot {
 		}
 	}
 
-	/** Tenta registar um tipo que não existe: é o servidor que o deteta e recusa a ligação. */
 	private static void registarTipoDesconhecido(String[] args) {
 		ArgumentosCliente a = ArgumentosCliente.ler(args, null, null);
 		if (a == null) {
@@ -68,7 +58,6 @@ public class Iscot {
 		AbstractClient cliente = new AbstractClient(a.ip, a.porto, a.area, args[3]) {
 			@Override
 			protected void aposRegisto() {
-				// nunca chega aqui: o servidor recusa o registo
 			}
 		};
 		cliente.iniciar();

@@ -8,10 +8,6 @@ import iscot.event.Event;
 import iscot.event.highlevelorder.HighLevelOrderEvent;
 import iscot.event.sensor.SensorEvent;
 
-/**
- * Base dos decisores: recebem as leituras dos sensores da sua área, decidem e publicam
- * ordens de alto nível para os atuadores.
- */
 public abstract class AbstractDecider extends AbstractClient {
 
 	protected AbstractDecider(String ip, int port, Areas area, String tipoDispositivo) {
@@ -23,10 +19,6 @@ public abstract class AbstractDecider extends AbstractClient {
 		iniciarEscuta();
 	}
 
-	/**
-	 * Decide que ordem dar para esta leitura. Devolve null se não houver nada a mudar.
-	 * Só é chamado pela thread de escuta, por isso o estado de cada decisor não precisa de synchronized.
-	 */
 	protected abstract HighLevelOrderEvent decidir(SensorEvent leitura);
 
 	@Override
@@ -43,7 +35,6 @@ public abstract class AbstractDecider extends AbstractClient {
 		return true;
 	}
 
-	/** Envia uma ordem de alto nível ao servidor, que a publica para os atuadores. */
 	protected void publicar(HighLevelOrderEvent ordem) {
 		try {
 			send(ordem);

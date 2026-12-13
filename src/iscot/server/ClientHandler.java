@@ -15,10 +15,6 @@ import iscot.event.highlevelorder.HighLevelOrderEvent;
 import iscot.event.sensor.SensorEvent;
 
 
-/**
- * Thread dedicada a um cliente: faz o registo e depois fica a ouvir o que o cliente envia
- * até ele se desligar.
- */
 public class ClientHandler extends Thread {
 	private final Socket socket;
 	private final IscotServer server;
@@ -26,7 +22,7 @@ public class ClientHandler extends Thread {
 	private ObjectInputStream in;
 	private ObjectOutputStream out;
 
-	private int deviceId = -1; // só é atribuído quando o registo é aceite
+	private int deviceId = -1;
 	private DeviceType tipoDispositivo;
 	private Type tipoCliente;
 	private Areas area;
@@ -69,12 +65,8 @@ public class ClientHandler extends Thread {
 		in = new ObjectInputStream(socket.getInputStream());
 	}
 
-	/**
-	 * Lê o RegistrationEvent e valida a área e o tipo de dispositivo.
-	 * Se for válido responde com o id único do dispositivo; senão responde -1 (ligação recusada).
-	 */
 	private boolean registar() throws IOException, ClassNotFoundException {
-		Object primeiro = in.readObject(); // bloqueia só esta thread até o cliente enviar
+		Object primeiro = in.readObject();
 
 		if (!(primeiro instanceof RegistrationEvent reg)) {
 			return recusar("a primeira mensagem não é um RegistrationEvent (" + primeiro + ")");
@@ -92,10 +84,10 @@ public class ClientHandler extends Thread {
 		area = reg.getArea();
 		deviceId = server.gerarDeviceId();
 
-		send(deviceId); // o cliente fica a saber o seu id único
+		send(deviceId);
 		server.registerClient(this);
 		System.out.println("Registado: " + descricao());
-		server.getTopicManager().subscrever(this); // só depois de enviar o id, para nenhum evento chegar antes dele
+		server.getTopicManager().subscrever(this);
 		return true;
 	}
 
@@ -105,10 +97,6 @@ public class ClientHandler extends Thread {
 		return false;
 	}
 
-	/**
-	 * Fica a ler o que o cliente envia. Termina com exceção quando o cliente fecha a ligação.
-	 * Só aceita os eventos que este cliente pode publicar e as confirmações de consumo.
-	 */
 	private void escutarCliente() throws IOException, ClassNotFoundException {
 		while (true) {
 			Object recebido = in.readObject();
@@ -124,10 +112,6 @@ public class ClientHandler extends Thread {
 		}
 	}
 
-	/**
-	 * Regras do enunciado: os sensores só publicam eventos Sensor, os decisores só publicam
-	 * ordens de alto nível e os atuadores não publicam. Cada cliente só publica da sua área.
-	 */
 	private boolean podePublicar(Event evento) {
 		if (evento.getArea() != area) {
 			return false;
@@ -139,7 +123,6 @@ public class ClientHandler extends Thread {
 		};
 	}
 
-	/** Envia um evento a este cliente. Devolve false se a ligação já caiu. */
 	public boolean enviar(Event evento) {
 		try {
 			send(evento);
@@ -152,11 +135,10 @@ public class ClientHandler extends Thread {
 
 
 
-	// synchronized: várias threads do servidor vão poder escrever para este cliente
 	public synchronized void send(Object o) throws IOException {
 		out.writeObject(o);
 		out.flush();
-		out.reset(); // esquece os objetos já enviados (senão o stream guarda-os todos em memória)
+		out.reset();
 	}
 
 	private boolean estaRegistado() {

@@ -34,7 +34,7 @@ public class Ventilator extends AbstractActuadores {
 			historico.registarAcao(order.isLigado() ? "Ventilador ligado" : "Ventilador desligado");
 			return true;
 		}
-		return false; // não é uma ordem para este ventilador
+		return false;
 	}
 
 	public static void main(String[] args) {

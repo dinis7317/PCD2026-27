@@ -11,17 +11,14 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
 
-/** Base dos sensores: ligação ao servidor (herdada) + janela com o slider que emite leituras. */
 public abstract class AbstractSensors extends AbstractClient {
 
     protected AbstractSensors(String ip, int port, Areas area, String tipoDispositivo) {
         super(ip, port, area, tipoDispositivo);
     }
 
-    // 1. Cada sensor filho só diz QUE evento cria com o valor do slider:
     protected abstract SensorEvent criarEvento(float valor);
 
-    // 2. Cada sensor filho abre a sua janela chamando criarJanela(...) com os seus valores:
     protected abstract void iniciarGUI();
 
     @Override
@@ -29,7 +26,6 @@ public abstract class AbstractSensors extends AbstractClient {
         iniciarGUI();
     }
 
-    /** Envia uma leitura ao servidor. */
     public void emitir(SensorEvent evento) {
         try {
             send(evento);
@@ -39,7 +35,6 @@ public abstract class AbstractSensors extends AbstractClient {
         }
     }
 
-    // 3. O AbstractSensors constrói o slider + JFrame igual para todos os sensores:
     protected void criarJanela(String tituloJanela, String icone, String nome, String unidade,
                                double minimo, double maximo, double passo, double valorInicial) {
 
@@ -63,7 +58,6 @@ public abstract class AbstractSensors extends AbstractClient {
         janela.setLocationRelativeTo(null);
         janela.setVisible(true);
 
-        // Envia logo o valor inicial ao servidor
         emitir(criarEvento((float) slider.getValor()));
     }
 }

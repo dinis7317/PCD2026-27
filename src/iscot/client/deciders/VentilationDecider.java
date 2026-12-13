@@ -8,15 +8,11 @@ import iscot.event.highlevelorder.HighLevelOrderEvent;
 import iscot.event.sensor.HumiditySensorEvent;
 import iscot.event.sensor.SensorEvent;
 
-/**
- * Ar húmido (mais de 70 %) liga a ventilação da área; abaixo disso desliga-a.
- * A ordem vai para ventiladores e ar condicionado; o AC só a cumpre se não estiver a aquecer/arrefecer.
- */
 public class VentilationDecider extends AbstractDecider {
 
 	private static final float LIMIAR_HUMIDADE = 70;
 
-	private Boolean ventilacaoLigada; // última ordem dada (null = ainda nenhuma)
+	private Boolean ventilacaoLigada;
 
 	public VentilationDecider(String ip, int port, Areas area) {
 		super(ip, port, area, DeviceType.VentilationDecider.name());
@@ -29,7 +25,7 @@ public class VentilationDecider extends AbstractDecider {
 		}
 		boolean ligar = leitura.getValor() > LIMIAR_HUMIDADE;
 		if (ventilacaoLigada != null && ventilacaoLigada == ligar) {
-			return null; // já está assim: não repete a ordem
+			return null;
 		}
 		ventilacaoLigada = ligar;
 		return new AreaVentilationOrderEvent(area, ligar);

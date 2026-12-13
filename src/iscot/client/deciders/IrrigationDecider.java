@@ -8,12 +8,11 @@ import iscot.event.highlevelorder.HighLevelOrderEvent;
 import iscot.event.sensor.GroundMoistureSensorEvent;
 import iscot.event.sensor.SensorEvent;
 
-/** Terra seca (menos de 30 % de humidade) liga a rega da área; acima disso desliga-a. */
 public class IrrigationDecider extends AbstractDecider {
 
 	private static final float LIMIAR_SOLO_SECO = 30;
 
-	private Boolean regaLigada; // última ordem dada (null = ainda nenhuma)
+	private Boolean regaLigada;
 
 	public IrrigationDecider(String ip, int port, Areas area) {
 		super(ip, port, area, DeviceType.IrrigationDecider.name());
@@ -26,7 +25,7 @@ public class IrrigationDecider extends AbstractDecider {
 		}
 		boolean ligar = leitura.getValor() < LIMIAR_SOLO_SECO;
 		if (regaLigada != null && regaLigada == ligar) {
-			return null; // já está assim: não repete a ordem
+			return null;
 		}
 		regaLigada = ligar;
 		return new AreaIrrigationOrderEvent(area, ligar);

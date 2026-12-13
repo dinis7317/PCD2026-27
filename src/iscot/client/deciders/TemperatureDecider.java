@@ -9,10 +9,6 @@ import iscot.event.highlevelorder.HighLevelOrderEvent;
 import iscot.event.sensor.SensorEvent;
 import iscot.event.sensor.TemperatureSensorEvent;
 
-/**
- * Abaixo de 18 °C liga o ar condicionado a aquecer (22 °C), acima de 25 °C liga-o a
- * arrefecer (21 °C); entre os dois desliga-o.
- */
 public class TemperatureDecider extends AbstractDecider {
 
 	private static final float MINIMO = 18;
@@ -20,7 +16,7 @@ public class TemperatureDecider extends AbstractDecider {
 	private static final float TEMPERATURA_AQUECER = 22;
 	private static final float TEMPERATURA_ARREFECER = 21;
 
-	private AirConditioningMode ultimoModo; // última ordem dada (null = ainda nenhuma)
+	private AirConditioningMode ultimoModo;
 
 	public TemperatureDecider(String ip, int port, Areas area) {
 		super(ip, port, area, DeviceType.TemperatureDecider.name());
@@ -44,7 +40,7 @@ public class TemperatureDecider extends AbstractDecider {
 			temperatura = 0;
 		}
 		if (modo == ultimoModo) {
-			return null; // já está assim: não repete a ordem
+			return null;
 		}
 		ultimoModo = modo;
 		return new AreaTemperatureOrderEvent(area, modo, temperatura);

@@ -2,10 +2,6 @@ package iscot.client;
 
 import iscot.enums.Areas;
 
-/**
- * Lê os argumentos de um cliente: IP PORT AreaDispositivo TipoDispositivo.
- * Sem argumentos usa 127.0.0.1, 8080 e a área por omissão (dá jeito para correr no IntelliJ).
- */
 public final class ArgumentosCliente {
 
 	public static final String IP_POR_OMISSAO = "127.0.0.1";
@@ -21,12 +17,6 @@ public final class ArgumentosCliente {
 		this.area = area;
 	}
 
-	/**
-	 * @param areaPorOmissao área usada quando não há argumentos
-	 * @param tipoDaClasse   tipo do programa que está a arrancar (ex.: "Light"); se os argumentos
-	 *                       trouxerem outro TipoDispositivo dá erro. null = não verificar.
-	 * @return os argumentos lidos, ou null se forem inválidos (o erro já foi escrito na consola)
-	 */
 	public static ArgumentosCliente ler(String[] args, Areas areaPorOmissao, String tipoDaClasse) {
 		if (args.length == 0) {
 			return new ArgumentosCliente(IP_POR_OMISSAO, PORTO_POR_OMISSAO, areaPorOmissao);
@@ -59,10 +49,6 @@ public final class ArgumentosCliente {
 		return new ArgumentosCliente(args[0], porto, area);
 	}
 
-	/**
-	 * Converte o nome de uma área em português (sala, quarto, cozinha, wc, jardim) ou o nome
-	 * do enum (ex.: LivingRoom). Devolve null se não existir.
-	 */
 	public static Areas lerArea(String texto) {
 		if (texto == null) {
 			return null;
