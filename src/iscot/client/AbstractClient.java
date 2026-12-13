@@ -6,6 +6,7 @@ import java.io.ObjectOutputStream;
 import java.net.Socket;
 
 import iscot.enums.Areas;
+import iscot.event.Event;
 import iscot.event.RegistrationEvent;
 
 /**
@@ -77,6 +78,7 @@ public abstract class AbstractClient {
 		}
 		out.writeObject(obj);
 		out.flush();
+		out.reset(); // esquece os objetos já enviados (senão o stream guarda-os todos em memória)
 	}
 
 	/**
@@ -97,9 +99,18 @@ public abstract class AbstractClient {
 		}, "escuta-" + tipoDispositivo + "-" + deviceId).start();
 	}
 
-	/** Chamado na thread de escuta por cada objeto que chega do servidor. A fase 5 trata os eventos. */
-	protected void aoReceber(Object obj) {
-		System.out.println(descricao() + " recebeu: " + obj);
+	/** Chamado na thread de escuta por cada objeto que chega do servidor. */
+	private void aoReceber(Object obj) {
+		if (obj instanceof Event evento) {
+			processarEvento(evento);
+		} else {
+			System.out.println(descricao() + " recebeu um objeto inesperado: " + obj);
+		}
+	}
+
+	/** Trata um evento enviado pelo servidor. Por omissão só o mostra; decisores e atuadores redefinem. */
+	protected void processarEvento(Event evento) {
+		System.out.println(descricao() + " recebeu: " + evento);
 	}
 
 	public void fecharConexao() {

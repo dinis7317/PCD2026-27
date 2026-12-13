@@ -8,6 +8,7 @@ import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import iscot.client.AbstractClient;
 import iscot.client.gui.PainelHistorico;
@@ -39,6 +40,16 @@ public abstract class AbstractActuadores extends AbstractClient {
 	protected void aposRegisto() {
 		iniciarGUI();
 		iniciarEscuta();
+	}
+
+	/**
+	 * As ordens chegam na thread de escuta, mas a janela (Swing) só pode ser mexida na thread
+	 * do Swing (EDT). O invokeLater passa o trabalho para essa thread.
+	 */
+	@Override
+	protected void processarEvento(Event evento) {
+		System.out.println(descricao() + " recebeu: " + evento);
+		SwingUtilities.invokeLater(() -> aplicarEvento(evento));
 	}
 
 	protected void iniciarGUI() {

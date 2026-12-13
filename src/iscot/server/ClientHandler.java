@@ -10,6 +10,8 @@ import iscot.enums.DeviceType;
 import iscot.enums.Type;
 import iscot.event.Event;
 import iscot.event.RegistrationEvent;
+import iscot.event.highlevelorder.HighLevelOrderEvent;
+import iscot.event.sensor.SensorEvent;
 
 /**
  * Thread dedicada a um cliente: faz o registo e depois fica a ouvir o que o cliente envia
@@ -101,16 +103,48 @@ public class ClientHandler extends Thread {
 
 	/**
 	 * Fica a ler o que o cliente envia. Termina com exceção quando o cliente fecha a ligação.
-	 * Na fase 5 os eventos recebidos passam a ser publicados nos tópicos.
+	 * Só aceita os eventos que este cliente pode publicar.
 	 */
 	private void escutarCliente() throws IOException, ClassNotFoundException {
 		while (true) {
 			Object recebido = in.readObject();
-			System.out.println("[" + descricao() + "] enviou: " + recebido);
+
+			if (recebido instanceof Event evento && podePublicar(evento)) {
+				System.out.println("[" + descricao() + "] publicou: " + evento);
+				// Fase 6: entregar o evento ao tópico para chegar a quem o consome
+			} else {
+				System.out.println("[" + descricao() + "] mensagem recusada: " + recebido);
+			}
 		}
 	}
 
-	// Ainda não é usado: a fase 5 encaminha por aqui os eventos recebidos.
+	/**
+	 * Regras do enunciado: os sensores só publicam eventos Sensor, os decisores só publicam
+	 * ordens de alto nível e os atuadores não publicam. Cada cliente só publica da sua área.
+	 */
+	private boolean podePublicar(Event evento) {
+		if (evento.getArea() != area) {
+			return false;
+		}
+		return switch (tipoCliente) {
+			case SENSOR -> evento instanceof SensorEvent;
+			case DECIDER -> evento instanceof HighLevelOrderEvent;
+			default -> false;
+		};
+	}
+
+	/** Envia um evento a este cliente. Devolve false se a ligação já caiu. */
+	public boolean enviar(Event evento) {
+		try {
+			send(evento);
+			return true;
+		} catch (IOException e) {
+			System.out.println("Não foi possível enviar a " + descricao() + ": " + e.getMessage());
+			return false;
+		}
+	}
+
+	// Ainda não é usado: a fase 6 encaminha por aqui os eventos recebidos.
 	private void publishEvent(Event event) {
 		int numberOfConsumers = server.getNumberOfConsumers(event);
 
@@ -121,6 +155,7 @@ public class ClientHandler extends Thread {
 	public synchronized void send(Object o) throws IOException {
 		out.writeObject(o);
 		out.flush();
+		out.reset(); // esquece os objetos já enviados (senão o stream guarda-os todos em memória)
 	}
 
 	private boolean estaRegistado() {
